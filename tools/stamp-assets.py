@@ -97,8 +97,11 @@ def rewrite(root: pathlib.Path = ROOT) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--check", action="store_true",
-                    help="report stale stamps and exit 1 if any, writing nothing")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="report stale stamps and exit 1 if any, writing nothing",
+    )
     args = ap.parse_args()
 
     if not args.check:

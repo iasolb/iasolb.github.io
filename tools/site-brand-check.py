@@ -101,6 +101,7 @@ def renamed(text: str | None) -> str | None:
         text = text.replace(old, new)
     return text
 
+
 # Pages this pass deliberately RETIRES. The scope assertion refuses a page
 # appearing or disappearing, because that is normally a build accident; a
 # deliberate retirement is declared here instead of the check being weakened.
@@ -123,8 +124,7 @@ RETIRED_PAGES: dict[str, str] = {}
 # change is committed, or it subtracts a second time.
 ALLOWED_REMOVALS: dict[str, list[tuple[str, str]]] = {}
 
-ALLOWED_ADDITIONS: dict[str, list[tuple[str, str]]] = {
-}
+ALLOWED_ADDITIONS: dict[str, list[tuple[str, str]]] = {}
 
 # AN ENTRY ABOVE IS RETIRED THE MOMENT IT IS COMMITTED, and forgetting that is
 # how this gate broke twice in one day.
@@ -363,13 +363,22 @@ def check_tokens() -> None:
     if radius is None:
         fail("1b", "`.masthead img` declares no border-radius")
     elif "%" in radius or "50%" in radius:
-        fail("1b", f"`.masthead img` border-radius is {radius!r}; a percentage rounds it to a circle")
+        fail(
+            "1b",
+            f"`.masthead img` border-radius is {radius!r}; a percentage rounds it to a circle",
+        )
     else:
         px = re.match(r"([\d.]+)px$", radius)
         if not px:
-            fail("1b", f"`.masthead img` border-radius {radius!r} is not a plain px value")
+            fail(
+                "1b",
+                f"`.masthead img` border-radius {radius!r} is not a plain px value",
+            )
         elif float(px.group(1)) > 8:
-            fail("1b", f"`.masthead img` border-radius is {radius}, too round for a square shape")
+            fail(
+                "1b",
+                f"`.masthead img` border-radius is {radius}, too round for a square shape",
+            )
 
 
 # --------------------------------------------------------------------------- #
@@ -450,9 +459,14 @@ def check_portrait() -> None:
     if w > h * 1.02:
         fail("6", f"{PORTRAIT} is {w}x{h}, landscape; it must be square or portrait")
     if h > w * 1.6:
-        fail("6", f"{PORTRAIT} is {w}x{h}, too tall for the masthead; keep it at or under 8:5")
+        fail(
+            "6",
+            f"{PORTRAIT} is {w}x{h}, too tall for the masthead; keep it at or under 8:5",
+        )
     if max(w, h) > 1024:
-        fail("6", f"{PORTRAIT} is {w}x{h}, oversized for a 62px avatar; resize to <=1024")
+        fail(
+            "6", f"{PORTRAIT} is {w}x{h}, oversized for a 62px avatar; resize to <=1024"
+        )
     if kb > 200:
         fail("6", f"{PORTRAIT} is {kb:.0f} KB, too heavy for a landing-page avatar")
     orient = exif_orientation(raw)
@@ -471,7 +485,9 @@ def check_portrait() -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="main", help="branch the copy is compared against")
+    ap.add_argument(
+        "--base", default="main", help="branch the copy is compared against"
+    )
     # ASSERTION 5 EXISTS TO CATCH DRIFT, NOT TO FORBID WRITING. It locks the
     # prose word for word so a brand or layout pass cannot quietly reword the
     # site, which is the right default and has caught real mistakes today.
@@ -486,10 +502,13 @@ def main() -> int:
     # ban and the availability wording are all unaffected, because none of them
     # is about prose. Re-run WITHOUT the flag after committing: the new copy is
     # then the baseline and drift detection resumes from it.
-    ap.add_argument("--content-pass", action="store_true",
-                    help="a human is deliberately rewriting copy: skip the "
-                         "word-for-word prose lock (assertions 5 and 5b) and "
-                         "say so loudly. Every other assertion still runs.")
+    ap.add_argument(
+        "--content-pass",
+        action="store_true",
+        help="a human is deliberately rewriting copy: skip the "
+        "word-for-word prose lock (assertions 5 and 5b) and "
+        "say so loudly. Every other assertion still runs.",
+    )
     args = ap.parse_args()
 
     print(f"site-brand-check, base = {args.base}")
@@ -539,7 +558,9 @@ def main() -> int:
         # 3: count motif references.
         for m in MOTIFS:
             motif_refs[m] += len(
-                re.findall(rf"{re.escape(MOTIF_DIR)}/{m}\.svg", (ROOT / rel).read_text())
+                re.findall(
+                    rf"{re.escape(MOTIF_DIR)}/{m}\.svg", (ROOT / rel).read_text()
+                )
             )
 
         # 3b: step 6 wants exactly one motif per page, inside a .deco element.
@@ -562,8 +583,9 @@ def main() -> int:
             continue  # already reported as a scope violation; there is no base to diff
         base_page = parse_page(base_text(args.base, rel))
         renames = {**RENAMES, **PAGE_RENAMES.get(rel, {})}
-        base_words = [renames.get(w, w)
-                      for w in words_of("".join(base_page.text_parts))]
+        base_words = [
+            renames.get(w, w) for w in words_of("".join(base_page.text_parts))
+        ]
 
         # Declared removals come off the base side as a CONTIGUOUS RUN, not as
         # loose words. Removing word by word takes the first occurrence of each
@@ -572,14 +594,23 @@ def main() -> int:
         # else entirely, which is worse than not supporting removals at all.
         for phrase, _why in ALLOWED_REMOVALS.get(rel, []):
             run = words_of(phrase)
-            cut = next((i for i in range(len(base_words) - len(run) + 1)
-                        if base_words[i:i + len(run)] == run), None)
+            cut = next(
+                (
+                    i
+                    for i in range(len(base_words) - len(run) + 1)
+                    if base_words[i : i + len(run)] == run
+                ),
+                None,
+            )
             if cut is None:
-                fail("5", f"{rel}: declared removal {phrase!r} does not appear "
-                          f"in the {args.base} copy as a contiguous phrase, so "
-                          f"the declaration is stale or misspelt")
+                fail(
+                    "5",
+                    f"{rel}: declared removal {phrase!r} does not appear "
+                    f"in the {args.base} copy as a contiguous phrase, so "
+                    f"the declaration is stale or misspelt",
+                )
             else:
-                del base_words[cut:cut + len(run)]
+                del base_words[cut : cut + len(run)]
 
         new_words = page.words
 
@@ -590,7 +621,10 @@ def main() -> int:
             was = renamed(base_page.copy_meta.get(key))
             now = page.copy_meta.get(key)
             if was != now:
-                fail("5b", f"{rel}: {key} copy changed\n        was: {was!r}\n        now: {now!r}")
+                fail(
+                    "5b",
+                    f"{rel}: {key} copy changed\n        was: {was!r}\n        now: {now!r}",
+                )
         allowed = ALLOWED_ADDITIONS.get(rel, [])
         expected_extra: list[str] = []
         for phrase, _why in allowed:
@@ -642,15 +676,15 @@ def main() -> int:
     # file is a new URL no cache holds (2026-10-22: a desktop browser drew the
     # new homepage with a four-hour-old site.css). Fixed by tools/stamp-assets.py.
     spec = importlib.util.spec_from_file_location(
-        "stamp_assets", ROOT / "tools" / "stamp-assets.py")
+        "stamp_assets", ROOT / "tools" / "stamp-assets.py"
+    )
     stamp_assets = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(stamp_assets)
     for rel, link, want in stamp_assets.stale(ROOT):
-        fail("7", f"{rel}: {link} is stale, want {want} "
-                  f"(run tools/stamp-assets.py)")
+        fail("7", f"{rel}: {link} is stale, want {want} (run tools/stamp-assets.py)")
 
     print(f"  pages checked: {len(live)}")
-    print(f"  motif references: " + ", ".join(f"{m}={motif_refs[m]}" for m in MOTIFS))
+    print("  motif references: " + ", ".join(f"{m}={motif_refs[m]}" for m in MOTIFS))
 
     if failures:
         print(f"\nFAIL ({len(failures)})")
